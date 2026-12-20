@@ -1,0 +1,13 @@
+import { Request } from 'express';
+
+export type Role = 'ADMIN' | 'FARMER' | 'LOGISTICS';
+export type Stage = 'GIEO_TRONG' | 'THU_HOACH' | 'DONG_GOI' | 'PHAN_PHOI';
+
+export interface AuthUser { id: string; username: string; role: Role; }
+export interface AuthRequest extends Request { user?: AuthUser; }
+
+export interface BlockData { [key: string]: unknown; }
+export interface BlockLike {
+  index: number; timestamp: string | Date; batchCode: string; stage: Stage;
+  data: BlockData; previousHash: string; nonce: number; hash: string;
+}

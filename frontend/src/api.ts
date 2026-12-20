@@ -1,0 +1,18 @@
+import { Batch, DataMap, Stage, TraceResponse, User } from './types';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = localStorage.getItem('agri_token');
+  const response = await fetch(`${API_URL}${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) } });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.message || 'Có lỗi xảy ra.');
+  return body as T;
+}
+export const api = {
+  login: (username: string, password: string) => request<{ token: string; user: User }>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  trace: (code: string) => request<TraceResponse>(`/public/trace/${encodeURIComponent(code)}`),
+  batches: () => request<Batch[]>('/batches'),
+  createBatch: (batchCode: string, productName: string, data: DataMap) => request<{ batch: Batch; block: unknown }>('/batches', { method: 'POST', body: JSON.stringify({ batchCode, productName, data }) }),
+  addBlock: (batchCode: string, stage: Stage, data: DataMap) => request<{ block: unknown }>(`/batches/${encodeURIComponent(batchCode)}/blocks`, { method: 'POST', body: JSON.stringify({ stage, data }) }),
+  tamper: (id: string, data: DataMap) => request<{ block: unknown }>(`/demo/tamper/${id}`, { method: 'PATCH', body: JSON.stringify({ data }) }),
+};

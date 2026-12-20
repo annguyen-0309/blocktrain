@@ -1,0 +1,68 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: agri-trace-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' localhost:27017/test | grep 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: agri-trace-backend
+    restart: unless-stopped
+    environment:
+      PORT: 4000
+      MONGO_URI: mongodb://mongodb:27017/agri_trace
+      JWT_SECRET: change-this-secret-with-at-least-32-characters
+      JWT_EXPIRES_IN: 1d
+      JWT_ISSUER: agri-trace-api
+      JWT_AUDIENCE: agri-trace-client
+      POW_DIFFICULTY: 3
+    ports:
+      - "4000:4000"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  seed:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: agri-trace-seed
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/agri_trace
+      JWT_SECRET: change-this-secret-with-at-least-32-characters
+      JWT_EXPIRES_IN: 1d
+      JWT_ISSUER: agri-trace-api
+      JWT_AUDIENCE: agri-trace-client
+      POW_DIFFICULTY: 3
+    command: ["node", "dist/scripts/seed.js"]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: "no"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:4000/api
+    container_name: agri-trace-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  mongodb_data:
