@@ -3,6 +3,6 @@ import { addBlock, createBatch, listBatches } from '../controllers/batch.control
 import { authenticate, authorize } from '../middleware/auth.middleware';
 const router = Router();
 router.get('/', authenticate, listBatches);
-router.post('/', authenticate, authorize('ADMIN', 'FARMER'), createBatch);
+router.post('/', authenticate, authorize('ADMIN'), createBatch);
 router.post('/:batchCode/blocks', authenticate, authorize('ADMIN', 'FARMER', 'LOGISTICS'), addBlock);
 export { router as batchRouter };
