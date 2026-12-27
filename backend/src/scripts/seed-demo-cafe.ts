@@ -3,6 +3,7 @@ import { env } from '../config/env';
 import { Batch } from '../models/batch.model';
 import { Block } from '../models/block.model';
 import { blockchainService } from '../services/blockchain.service';
+import { User } from '../models/user.model';
 import { BlockData, Stage } from '../types';
 
 const batchCode = 'CF-CD-2026-01';
@@ -64,6 +65,9 @@ const stages: Array<{ index: number; timestamp: string; stage: Stage; data: Bloc
 
 async function seedDemoCafe(): Promise<void> {
   await mongoose.connect(env.mongoUri);
+  const logistics = await User.findOne({ username: 'logistics', role: 'LOGISTICS' }).lean();
+  if (!logistics) throw new Error('Chưa có tài khoản logistics. Hãy chạy npm run seed trước.');
+  const logisticsId = logistics._id.toString();
   let previousHash = '0';
   const blocks = stages.map((item) => {
     const mined = blockchainService.mineBlock({ index: item.index, timestamp: item.timestamp, batchCode, stage: item.stage, data: item.data, previousHash, nonce: 0 });
@@ -72,7 +76,7 @@ async function seedDemoCafe(): Promise<void> {
   });
   await Batch.findOneAndUpdate(
     { batchCode },
-    { batchCode, productName: 'Cà phê Hạt Rang Mộc Arabica Cầu Đất', category: 'Cà phê & Đồ uống', owner: 'Hợp tác xã Nông nghiệp Cà phê Sạch Cầu Đất', standard: 'VietGAP & UTZ Certified', farmerId },
+    { batchCode, productName: 'Cà phê Hạt Rang Mộc Arabica Cầu Đất', category: 'Cà phê & Đồ uống', owner: 'Hợp tác xã Nông nghiệp Cà phê Sạch Cầu Đất', standard: 'VietGAP & UTZ Certified', farmerId, logisticsId },
     { upsert: true, new: true },
   );
   await Block.deleteMany({ batchCode });

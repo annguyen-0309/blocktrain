@@ -98,6 +98,20 @@ test('farmer cannot update a batch owned by another farmer', async () => {
   }
 });
 
+test('logistics cannot update a batch that is not assigned to that account', async () => {
+  const originalFindOne = (Batch as any).findOne;
+  (Batch as any).findOne = async () => ({ farmerId: 'farmer-1', logisticsId: 'logistics-2' });
+  try {
+    const response = await requestJson(
+      '/api/batches/LOT-001/blocks',
+      jsonInit({ stage: 'DONG_GOI', data: { 'Cơ sở đóng gói': 'Kho A', 'Quy cách đóng gói': 'Hộp', 'Ngày đóng gói': '2026-01-01', 'Hạn sử dụng': '2026-02-01', 'Nhiệt độ kho lạnh': 4 } }, authHeaders({ id: 'logistics-1', username: 'logistics', role: 'LOGISTICS' })),
+    );
+    assert.equal(response.status, 403);
+  } finally {
+    (Batch as any).findOne = originalFindOne;
+  }
+});
+
 test('JWT with the wrong audience is rejected', async () => {
   const token = jwt.sign({ id: 'admin-1', username: 'admin', role: 'ADMIN' }, env.jwtSecret, {
     algorithm: 'HS256', issuer: env.jwtIssuer, audience: 'wrong-client', expiresIn: '5m',

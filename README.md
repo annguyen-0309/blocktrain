@@ -99,7 +99,7 @@ Service `seed` tự tạo các tài khoản sau:
 
 Khi mở website, người dùng bắt đầu ở chế độ khách. Muốn vào khu vực quản lý, chọn **Đăng nhập**.
 
-Trong phiên bản hiện tại, chỉ tài khoản `ADMIN` được tạo lô hàng mới. Các vai trò khác chỉ được cập nhật những chặng được phân quyền.
+Trong phiên bản hiện tại, chỉ tài khoản `ADMIN` được tạo lô hàng mới. Khi tạo lô trên giao diện, Admin chỉ định tài khoản `LOGISTICS` phụ trách lô đó. Nông hộ chỉ xem/cập nhật lô có `farmerId` của mình; Logistics chỉ xem/cập nhật lô có `logisticsId` được phân công. Các quyền này được kiểm tra ở backend.
 
 ## 7. Luồng sử dụng
 
@@ -114,14 +114,16 @@ Trong phiên bản hiện tại, chỉ tài khoản `ADMIN` được tạo lô h
 1. Đăng nhập bằng `admin / Admin@123`.
 2. Vào trang **Quản lý**.
 3. Tạo lô mới với mã lô, tên sản phẩm và dữ liệu gieo trồng.
-4. Cập nhật các chặng thu hoạch, đóng gói và phân phối.
-5. Tải mã QR của lô hàng.
-6. Mở **Explorer** để xem các block.
+4. Nhập username của tài khoản logistics được phân công cho lô.
+5. Cập nhật các chặng thu hoạch, đóng gói và phân phối.
+6. Tải mã QR của lô hàng.
+7. Mở **Explorer** để xem các block.
 
 ### Nông hộ và logistics
 
-- Nông hộ có thể cập nhật chặng thu hoạch của lô được giao.
-- Logistics có thể cập nhật chặng đóng gói và phân phối.
+- Nông hộ chỉ nhìn thấy các lô do tài khoản của mình phụ trách và có thể cập nhật chặng thu hoạch.
+- Logistics chỉ nhìn thấy các lô được Admin phân công cho tài khoản đó và có thể cập nhật chặng đóng gói, phân phối.
+- Nếu logistics chưa được phân công, API từ chối cập nhật với HTTP `403`.
 - Quyền được kiểm tra ở backend, không chỉ ở giao diện.
 
 ## 8. Dữ liệu theo từng chặng
@@ -180,6 +182,8 @@ POST /batches
 POST /batches/:batchCode/blocks
 ```
 
+`POST /batches` nhận các trường chính `batchCode`, `productName`, `data` và tùy chọn `logisticsUsername`. Tài khoản được chỉ định phải tồn tại và có vai trò `LOGISTICS`.
+
 Các endpoint quản lý yêu cầu header:
 
 ```text
@@ -190,7 +194,10 @@ Authorization: Bearer <token>
 
 ```text
 GET /public/trace/:batchCode
+GET /public/batches
 ```
+
+`/public/trace/:batchCode` trả thông tin truy xuất và kết quả kiểm tra chuỗi. `/public/batches` chỉ trả danh sách tối thiểu gồm mã lô, tên sản phẩm và ngày tạo; không trả block, hash, `farmerId` hoặc dữ liệu nội bộ.
 
 ### Explorer demo
 
@@ -213,6 +220,8 @@ copy .env.example .env
 npm run seed
 npm run dev
 ```
+
+`npm run seed` tạo tài khoản mẫu và gán tài khoản `logistics` cho các lô cũ chưa có `logisticsId`. Nếu dữ liệu cũ không hiển thị ở tài khoản logistics, chạy lại lệnh seed một lần.
 
 Backend chạy tại `http://localhost:4000`.
 

@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { env } from '../config/env';
 import { Batch } from '../models/batch.model';
 import { Block } from '../models/block.model';
+import { User } from '../models/user.model';
 import { blockchainService } from '../services/blockchain.service';
 import { BlockData, Stage } from '../types';
 
@@ -83,6 +84,9 @@ function buildBlocks(batchCode: string, productName: string, region: string, see
 
 async function seedDemoData(): Promise<void> {
   await mongoose.connect(env.mongoUri);
+  const logistics = await User.findOne({ username: 'logistics', role: 'LOGISTICS' }).lean();
+  if (!logistics) throw new Error('Chưa có tài khoản logistics. Hãy chạy npm run seed trước.');
+  const logisticsId = logistics._id.toString();
   const oldBatches = await Batch.find({ farmerId }).select('batchCode').lean();
   await Block.deleteMany({ batchCode: { $in: oldBatches.map((batch) => batch.batchCode) } });
   await Batch.deleteMany({ farmerId });
@@ -101,6 +105,7 @@ async function seedDemoData(): Promise<void> {
           owner: `Hop tac xa ${region}`,
           standard: 'VietGAP (du lieu demo)',
           farmerId,
+          logisticsId,
         });
         await Block.insertMany(blocks);
         created += 1;

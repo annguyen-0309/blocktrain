@@ -1,4 +1,4 @@
-import { Batch, DataMap, Stage, TraceResponse, User } from './types';
+import { Batch, DataMap, PublicBatch, Stage, TraceResponse, User } from './types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -11,8 +11,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 export const api = {
   login: (username: string, password: string) => request<{ token: string; user: User }>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
   trace: (code: string) => request<TraceResponse>(`/public/trace/${encodeURIComponent(code)}`),
+  publicBatches: () => request<PublicBatch[]>('/public/batches'),
   batches: () => request<Batch[]>('/batches'),
-  createBatch: (batchCode: string, productName: string, data: DataMap) => request<{ batch: Batch; block: unknown }>('/batches', { method: 'POST', body: JSON.stringify({ batchCode, productName, data }) }),
+  createBatch: (batchCode: string, productName: string, data: DataMap, logisticsUsername?: string) => request<{ batch: Batch; block: unknown }>('/batches', { method: 'POST', body: JSON.stringify({ batchCode, productName, data, logisticsUsername }) }),
   addBlock: (batchCode: string, stage: Stage, data: DataMap) => request<{ block: unknown }>(`/batches/${encodeURIComponent(batchCode)}/blocks`, { method: 'POST', body: JSON.stringify({ stage, data }) }),
   tamper: (id: string, data: DataMap) => request<{ block: unknown }>(`/demo/tamper/${id}`, { method: 'PATCH', body: JSON.stringify({ data }) }),
+  restore: (id: string) => request<{ block: unknown }>(`/demo/restore/${id}`, { method: 'PATCH' }),
 };

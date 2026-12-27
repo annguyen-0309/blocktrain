@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { env } from '../config/env';
+import { Batch } from '../models/batch.model';
 import { User } from '../models/user.model';
 
 const accounts = [
@@ -16,6 +17,13 @@ async function seed(): Promise<void> {
       { username: account.username },
       { username: account.username, passwordHash: await bcrypt.hash(account.password, 10), role: account.role },
       { upsert: true, new: true },
+    );
+  }
+  const logistics = await User.findOne({ username: 'logistics', role: 'LOGISTICS' }).lean();
+  if (logistics) {
+    await Batch.updateMany(
+      { logisticsId: { $exists: false } },
+      { $set: { logisticsId: logistics._id.toString() } },
     );
   }
   console.log('Seed completed:', accounts.map(({ username, password, role }) => ({ username, password, role })));

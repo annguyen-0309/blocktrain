@@ -3,7 +3,7 @@ import { BlockData, Stage } from '../types';
 
 export interface IBlock extends Document {
   index: number; timestamp: Date; batchCode: string; stage: Stage;
-  data: BlockData; previousHash: string; nonce: number; hash: string;
+  data: BlockData; previousHash: string; nonce: number; hash: string; originalHash?: string; originalData?: BlockData; tamperedAt?: Date;
 }
 
 const blockSchema = new Schema<IBlock>({
@@ -15,6 +15,9 @@ const blockSchema = new Schema<IBlock>({
   previousHash: { type: String, required: true },
   nonce: { type: Number, required: true },
   hash: { type: String, required: true, unique: true },
+  originalHash: { type: String },
+  originalData: { type: Schema.Types.Mixed },
+  tamperedAt: { type: Date },
 }, { timestamps: true });
 
 blockSchema.index({ batchCode: 1, index: 1 }, { unique: true });

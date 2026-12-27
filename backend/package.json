@@ -8,6 +8,7 @@
     "start": "node dist/server.js",
     "seed": "tsx src/scripts/seed.ts",
     "seed:demo-cafe": "tsx src/scripts/seed-demo-cafe.ts",
+    "seed:complete-cafe": "tsx src/scripts/complete-cafe-001.ts",
     "seed:demo-data": "tsx src/scripts/seed-demo-data.ts",
     "test": "npm run build && node --test dist/services/blockchain.service.test.js dist/api.test.js"
   },
