@@ -70,7 +70,7 @@ async function seedDemoCafe(): Promise<void> {
   const logisticsId = logistics._id.toString();
   let previousHash = '0';
   const blocks = stages.map((item) => {
-    const mined = blockchainService.mineBlock({ index: item.index, timestamp: item.timestamp, batchCode, stage: item.stage, data: item.data, previousHash, nonce: 0 });
+    const mined = blockchainService.mineBlock({ index: item.index, timestamp: item.timestamp, batchCode, productName: 'Cà phê Hạt Rang Mộc Arabica Cầu Đất', stage: item.stage, data: item.data, previousHash, nonce: 0, actorId: farmerId, actorUsername: 'demo-cafe', actorRole: 'FARMER' });
     previousHash = mined.hash;
     return mined;
   });

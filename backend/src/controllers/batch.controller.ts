@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Response } from 'express';
 import { AuthRequest, BlockData, Stage } from '../types';
 import { Batch } from '../models/batch.model';
@@ -7,6 +8,14 @@ import { blockchainService } from '../services/blockchain.service';
 import { validateBatchInput, validateStageData, validateTamperData } from '../utils/validation';
 
 const stages: Stage[] = ['GIEO_TRONG', 'THU_HOACH', 'DONG_GOI', 'PHAN_PHOI'];
+
+function actorFromRequest(req: AuthRequest) {
+  return { id: req.user!.id, username: req.user!.username, role: req.user!.role };
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: number }).code === 11000;
+}
 
 export async function listBatches(req: AuthRequest, res: Response): Promise<void> {
   const filter = req.user?.role === 'FARMER'
@@ -30,29 +39,52 @@ export async function createBatch(req: AuthRequest, res: Response): Promise<void
   const { batchCode, productName, data, logisticsUsername } = req.body as { batchCode?: string; productName?: string; data?: BlockData; logisticsUsername?: string };
   const validation = validateBatchInput(batchCode, productName, data);
   if (!validation.valid) { res.status(400).json({ message: validation.message }); return; }
-  const code = batchCode!.trim().toUpperCase();
-  if (await Batch.exists({ batchCode: code })) { res.status(409).json({ message: 'Mã lô đã tồn tại.' }); return; }
-  let logisticsId: string | undefined;
-  if (logisticsUsername?.trim()) {
-    const logistics = await User.findOne({ username: logisticsUsername.trim().toLowerCase(), role: 'LOGISTICS' }).lean();
-    if (!logistics) { res.status(400).json({ message: 'Không tìm thấy tài khoản logistics được phân công.' }); return; }
-    logisticsId = logistics._id.toString();
+  if (logisticsUsername !== undefined && typeof logisticsUsername !== 'string') {
+    res.status(400).json({ message: 'logisticsUsername phải là chuỗi.' });
+    return;
   }
-  const block = blockchainService.createBlock(0, code, 'GIEO_TRONG', data!);
-  const batch = await Batch.create({ batchCode: code, productName: productName!.trim(), farmerId: req.user!.id, logisticsId });
-  const savedBlock = await Block.create(block);
-  res.status(201).json({ batch, block: savedBlock });
+  const code = batchCode!.trim().toUpperCase();
+  const session = await mongoose.startSession();
+  try {
+    let batch;
+    let savedBlock;
+    await session.withTransaction(async () => {
+      if (await Batch.exists({ batchCode: code }).session(session)) throw Object.assign(new Error('Batch already exists'), { code: 11000 });
+      let logisticsId: string | undefined;
+      if (logisticsUsername?.trim()) {
+        const logistics = await User.findOne({ username: logisticsUsername.trim().toLowerCase(), role: 'LOGISTICS' }).session(session).lean();
+        if (!logistics) throw Object.assign(new Error('Logistics account not found'), { status: 400 });
+        logisticsId = logistics._id.toString();
+      }
+      const actor = actorFromRequest(req);
+      const name = productName!.trim();
+      const block = blockchainService.createBlock(0, code, name, 'GIEO_TRONG', data!, actor);
+      batch = new Batch({ batchCode: code, productName: name, farmerId: req.user!.id, logisticsId });
+      await batch.save({ session });
+      [savedBlock] = await Block.create([block], { session });
+    });
+    res.status(201).json({ batch, block: savedBlock });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) { res.status(409).json({ message: 'Mã lô đã tồn tại.' }); return; }
+    if (typeof error === 'object' && error !== null && 'status' in error && (error as { status?: number }).status === 400) {
+      res.status(400).json({ message: 'Không tìm thấy tài khoản logistics được phân công.' });
+      return;
+    }
+    throw error;
+  } finally {
+    await session.endSession();
+  }
 }
 
 export async function addBlock(req: AuthRequest, res: Response): Promise<void> {
   const code = String(req.params.batchCode).toUpperCase();
-  const batchRecord = await Batch.findOne({ batchCode: code });
-  if (!batchRecord) { res.status(404).json({ message: 'Batch not found.' }); return; }
-  if (req.user!.role === 'FARMER' && batchRecord.farmerId !== req.user!.id) {
+  const preflightBatch = await Batch.findOne({ batchCode: code });
+  if (!preflightBatch) { res.status(404).json({ message: 'Batch not found.' }); return; }
+  if (req.user!.role === 'FARMER' && preflightBatch.farmerId !== req.user!.id) {
     res.status(403).json({ message: 'You do not have access to this batch.' });
     return;
   }
-  if (req.user!.role === 'LOGISTICS' && batchRecord.logisticsId !== req.user!.id) {
+  if (req.user!.role === 'LOGISTICS' && preflightBatch.logisticsId !== req.user!.id) {
     res.status(403).json({ message: 'Lô hàng chưa được phân công cho tài khoản logistics này.' });
     return;
   }
@@ -60,17 +92,41 @@ export async function addBlock(req: AuthRequest, res: Response): Promise<void> {
   if (!stage || !stages.includes(stage)) { res.status(400).json({ message: 'Cần stage hợp lệ.' }); return; }
   const validation = validateStageData(stage, data);
   if (!validation.valid) { res.status(400).json({ message: validation.message }); return; }
-  const batch = batchRecord;
-  const blocks = await Block.find({ batchCode: code }).sort({ index: 1 }).lean();
-  const expectedIndex = blocks.length;
-  if (expectedIndex > 3) { res.status(409).json({ message: 'Lô hàng đã đủ 4 chặng.' }); return; }
-  if (stages[expectedIndex] !== stage) { res.status(400).json({ message: `Chặng tiếp theo phải là ${stages[expectedIndex]}.` }); return; }
-  const role = req.user!.role;
-  const allowed = role === 'ADMIN' || (role === 'FARMER' && stage === 'THU_HOACH') || (role === 'LOGISTICS' && (stage === 'DONG_GOI' || stage === 'PHAN_PHOI'));
-  if (!allowed) { res.status(403).json({ message: 'Vai trò hiện tại không được cập nhật chặng này.' }); return; }
-  const block = blockchainService.createBlock(expectedIndex, code, stage, data!, blocks[blocks.length - 1].hash);
-  const savedBlock = await Block.create(block);
-  res.status(201).json({ batch, block: savedBlock });
+  const session = await mongoose.startSession();
+  try {
+    let batch;
+    let savedBlock;
+    await session.withTransaction(async () => {
+      const batchRecord = await Batch.findOne({ batchCode: code }).session(session);
+      if (!batchRecord) throw Object.assign(new Error('Batch not found'), { status: 404 });
+      if (req.user!.role === 'FARMER' && batchRecord.farmerId !== req.user!.id) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      if (req.user!.role === 'LOGISTICS' && batchRecord.logisticsId !== req.user!.id) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      const blocks = await Block.find({ batchCode: code }).sort({ index: 1 }).session(session).lean();
+      const expectedIndex = blocks.length;
+      if (expectedIndex > 3) throw Object.assign(new Error('Complete'), { status: 409 });
+      if (stages[expectedIndex] !== stage) throw Object.assign(new Error('Wrong stage'), { status: 400, message: `Chặng tiếp theo phải là ${stages[expectedIndex]}.` });
+      const role = req.user!.role;
+      const allowed = role === 'ADMIN' || (role === 'FARMER' && stage === 'THU_HOACH') || (role === 'LOGISTICS' && (stage === 'DONG_GOI' || stage === 'PHAN_PHOI'));
+      if (!allowed) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      const block = blockchainService.createBlock(expectedIndex, code, batchRecord.productName, stage, data!, actorFromRequest(req), blocks[blocks.length - 1].hash);
+      batch = batchRecord;
+      [savedBlock] = await Block.create([block], { session });
+    });
+    res.status(201).json({ batch, block: savedBlock });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) { res.status(409).json({ message: 'Chặng này vừa được thêm bởi tài khoản khác.' }); return; }
+    if (typeof error === 'object' && error !== null && 'status' in error) {
+      const status = (error as { status?: number }).status || 500;
+      const message = 'message' in error && typeof (error as { message?: unknown }).message === 'string'
+        ? (error as { message: string }).message
+        : status === 403 ? 'Bạn không có quyền thực hiện thao tác này.' : status === 404 ? 'Batch not found.' : status === 409 ? 'Lô hàng đã đủ 4 chặng.' : 'Lỗi máy chủ.';
+      res.status(status).json({ message });
+      return;
+    }
+    throw error;
+  } finally {
+    await session.endSession();
+  }
 }
 
 export async function traceBatch(req: AuthRequest, res: Response): Promise<void> {
@@ -93,8 +149,14 @@ export async function traceBatch(req: AuthRequest, res: Response): Promise<void>
       index: block.index,
       timestamp: block.timestamp,
       batchCode: block.batchCode,
+      productName: block.productName,
       stage: block.stage,
       data: block.data,
+      previousHash: block.previousHash,
+      nonce: block.nonce,
+      hash: block.hash,
+      actorUsername: block.actorUsername,
+      actorRole: block.actorRole,
       recalculatedHash: blockchainService.calculateHash(block),
     })),
     verification,

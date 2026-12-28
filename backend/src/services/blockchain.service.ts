@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { BlockData, BlockLike, Stage } from '../types';
+import { BlockData, BlockLike, Role, Stage } from '../types';
 
 export interface VerificationResult { isValid: boolean; invalidBlockIndex?: number; reason?: string; }
 
@@ -19,9 +19,20 @@ export class BlockchainService {
 
   canonicalJson(data: BlockData): string { return JSON.stringify(this.canonicalize(data)); }
 
-  calculateHash(block: Pick<BlockLike, 'index' | 'previousHash' | 'timestamp' | 'batchCode' | 'stage' | 'data' | 'nonce'>): string {
-    const timestamp = new Date(block.timestamp).toISOString();
-    const payload = `${block.index}${block.previousHash}${timestamp}${block.batchCode}${block.stage}${this.canonicalJson(block.data)}${block.nonce}`;
+  calculateHash(block: Pick<BlockLike, 'index' | 'previousHash' | 'timestamp' | 'batchCode' | 'productName' | 'stage' | 'data' | 'nonce' | 'actorId' | 'actorUsername' | 'actorRole'>): string {
+    const payload = this.canonicalJson({
+      index: block.index,
+      previousHash: block.previousHash,
+      timestamp: new Date(block.timestamp).toISOString(),
+      batchCode: block.batchCode,
+      productName: block.productName,
+      stage: block.stage,
+      data: block.data,
+      nonce: block.nonce,
+      actorId: block.actorId,
+      actorUsername: block.actorUsername,
+      actorRole: block.actorRole,
+    });
     return crypto.createHash('sha256').update(payload).digest('hex');
   }
 
@@ -33,8 +44,20 @@ export class BlockchainService {
     return { ...block, nonce, hash };
   }
 
-  createBlock(index: number, batchCode: string, stage: Stage, data: BlockData, previousHash = '0'): BlockLike {
-    return this.mineBlock({ index, timestamp: new Date().toISOString(), batchCode, stage, data, previousHash, nonce: 0 });
+  createBlock(index: number, batchCode: string, productName: string, stage: Stage, data: BlockData, actor: { id: string; username: string; role: Role }, previousHash = '0'): BlockLike {
+    return this.mineBlock({
+      index,
+      timestamp: new Date().toISOString(),
+      batchCode,
+      productName,
+      stage,
+      data,
+      previousHash,
+      nonce: 0,
+      actorId: actor.id,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+    });
   }
 
   verifyChain(blocks: BlockLike[]): VerificationResult {

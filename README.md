@@ -199,6 +199,8 @@ GET /public/batches
 
 `/public/trace/:batchCode` trả thông tin truy xuất và kết quả kiểm tra chuỗi. `/public/batches` chỉ trả danh sách tối thiểu gồm mã lô, tên sản phẩm và ngày tạo; không trả block, hash, `farmerId` hoặc dữ liệu nội bộ.
 
+Blockchain trong dự án này là mô phỏng trên một server MongoDB duy nhất: các block được liên kết bằng hash và kiểm chứng bằng Proof of Work, nhưng chưa phi tập trung và chưa neo hash lên testnet hay mạng blockchain bên ngoài.
+
 ### Explorer demo
 
 ```text

@@ -9,5 +9,6 @@ export interface AuthRequest extends Request { user?: AuthUser; }
 export interface BlockData { [key: string]: unknown; }
 export interface BlockLike {
   index: number; timestamp: string | Date; batchCode: string; stage: Stage;
-  data: BlockData; previousHash: string; nonce: number; hash: string;
+  productName: string; data: BlockData; previousHash: string; nonce: number; hash: string;
+  actorId: string; actorUsername: string; actorRole: Role;
 }

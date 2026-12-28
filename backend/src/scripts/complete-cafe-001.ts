@@ -49,7 +49,7 @@ async function completeCafe(): Promise<void> {
   await Block.deleteMany({ batchCode, index: { $gt: 0 } });
   let previousHash = firstBlock.hash;
   const blocks = stageData.map((item, offset) => {
-    const block = blockchainService.createBlock(offset + 1, batchCode, item.stage, item.data, previousHash);
+    const block = blockchainService.createBlock(offset + 1, batchCode, batch.productName, item.stage, item.data, { id: 'seed-script', username: 'admin', role: 'ADMIN' }, previousHash);
     previousHash = block.hash;
     return block;
   });

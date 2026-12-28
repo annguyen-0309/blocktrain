@@ -134,3 +134,25 @@ test('batch API rejects prototype-pollution keys', async () => {
   );
   assert.equal(response.status, 400);
 });
+
+test('batch API rejects a non-string logistics username', async () => {
+  const response = await requestJson(
+    '/api/batches',
+    jsonInit(
+      {
+        batchCode: 'LOT-002',
+        productName: 'Tomato',
+        logisticsUsername: { nested: true },
+        data: {
+          'Giống cây': 'Cà chua bi',
+          'Mã vùng trồng': 'VN-LD-001',
+          'Tên trang trại': 'Trang trại A',
+          'Ngày xuống giống': '2026-01-01',
+          'Chứng nhận VietGAP': 'VG-001',
+        },
+      },
+      authHeaders({ id: 'admin-1', username: 'admin', role: 'ADMIN' }),
+    ),
+  );
+  assert.equal(response.status, 400);
+});

@@ -9,19 +9,19 @@ import { BlockData, Stage } from '../types';
 const farmerId = 'demo-data';
 
 const coffee = [
-  ['Ca phe Arabica Cau Dat', 'Lam Dong', 'Arabica Catimor'],
-  ['Ca phe Robusta Buon Ma Thuot', 'Dak Lak', 'Robusta TR4'],
-  ['Ca phe Arabica Son La', 'Son La', 'Arabica Typica'],
-  ['Ca phe Robusta Gia Lai', 'Gia Lai', 'Robusta TRS1'],
-  ['Ca phe Arabica Kon Tum', 'Kon Tum', 'Arabica Catimor'],
+  ['Cà phê Arabica Cầu Đất', 'Lâm Đồng', 'Arabica Catimor'],
+  ['Cà phê Robusta Buôn Ma Thuột', 'Đắk Lắk', 'Robusta TR4'],
+  ['Cà phê Arabica Sơn La', 'Sơn La', 'Arabica Typica'],
+  ['Cà phê Robusta Gia Lai', 'Gia Lai', 'Robusta TRS1'],
+  ['Cà phê Arabica Kon Tum', 'Kon Tum', 'Arabica Catimor'],
 ];
 
 const fruit = [
-  ['Xoai Cat Chu Cao Lanh', 'Dong Thap', 'Xoai Cat Chu'],
-  ['Thanh long ruot do Binh Thuan', 'Binh Thuan', 'Thanh long ruot do'],
-  ['Buoi Da Xanh Ben Tre', 'Ben Tre', 'Buoi Da Xanh'],
-  ['Chuoi gia Nam My', 'Dong Nai', 'Chuoi gia'],
-  ['Dau tay Da Lat', 'Lam Dong', 'Dau tay New Zealand'],
+  ['Xoài Cát Chu Cao Lãnh', 'Đồng Tháp', 'Xoài Cát Chu'],
+  ['Thanh long ruột đỏ Bình Thuận', 'Bình Thuận', 'Thanh long ruột đỏ'],
+  ['Bưởi Da Xanh Bến Tre', 'Bến Tre', 'Bưởi Da Xanh'],
+  ['Chuối già Nam Mỹ', 'Đồng Nai', 'Chuối già'],
+  ['Dâu tây Đà Lạt', 'Lâm Đồng', 'Dâu tây New Zealand'],
 ];
 
 const stages: Stage[] = ['GIEO_TRONG', 'THU_HOACH', 'DONG_GOI', 'PHAN_PHOI'];
@@ -34,34 +34,34 @@ function buildBlocks(batchCode: string, productName: string, region: string, see
   const date = (value: Date) => value.toISOString().slice(0, 10);
   const data: BlockData[] = [
     {
-      actor: `Nong ho lien ket ${region}`,
-      'Giong cay': seed,
-      'Ma vung trong': `VN-${region.slice(0, 2).toUpperCase()}-${String(1000 + index)}`,
-      'Ten trang trai': `Trang trai ${productName} ${index + 1}`,
-      'Ngay xuong giong': date(baseDate),
-      'Chung nhan VietGAP': `VietGAP-DEMO-${String(index + 1).padStart(3, '0')}`,
+      actor: `Nông hộ liên kết ${region}`,
+      'Giống cây': seed,
+      'Mã vùng trồng': `VN-${region.slice(0, 2).toUpperCase()}-${String(1000 + index)}`,
+      'Tên trang trại': `Trang trại ${productName} ${index + 1}`,
+      'Ngày xuống giống': date(baseDate),
+      'Chứng nhận VietGAP': `VietGAP-DEMO-${String(index + 1).padStart(3, '0')}`,
     },
     {
-      actor: `To thu hoach ${region}`,
-      'Ngay thu hoach': date(harvestDate),
-      'San luong (kg)': 400 + index * 35,
-      'Ket qua kiem nghiem du luong thuoc BVTV': 'Dat',
-      'Ten don vi thu hoach': `Hop tac xa ${region}`,
+      actor: `Tổ thu hoạch ${region}`,
+      'Ngày thu hoạch': date(harvestDate),
+      'Sản lượng (kg)': 400 + index * 35,
+      'Kết quả kiểm nghiệm dư lượng thuốc BVTV': 'Đạt',
+      'Tên đơn vị thu hoạch': `Hợp tác xã ${region}`,
     },
     {
-      actor: `Co so dong goi ${region}`,
-      'Co so dong goi': `Nha may so che ${region}`,
-      'Quy cach dong goi': productName.includes('Ca phe') ? 'Tui kraft van mot chieu 500g' : 'Thung carton 5kg co lot xop',
-      'Ngay dong goi': date(packageDate),
-      'Han su dung': date(expiryDate),
-      'Nhiet do kho lanh': productName.includes('Ca phe') ? 22 : 6,
+      actor: `Cơ sở đóng gói ${region}`,
+      'Cơ sở đóng gói': `Nhà máy sơ chế ${region}`,
+      'Quy cách đóng gói': productName.includes('Cà phê') ? 'Túi kraft van một chiều 500g' : 'Thùng carton 5kg có lót xốp',
+      'Ngày đóng gói': date(packageDate),
+      'Hạn sử dụng': date(expiryDate),
+      'Nhiệt độ kho lạnh': productName.includes('Cà phê') ? 22 : 6,
     },
     {
-      actor: 'Don vi van chuyen demo',
-      'Don vi van chuyen': 'Logistics Nong san Viet',
-      'Bien so xe': `51D-${String(100 + index).padStart(3, '0')}.26`,
-      'Nhiet do van chuyen trung binh': productName.includes('Ca phe') ? 24 : 8,
-      'Sieu thi/Diem ban len ke': 'Sieu thi Nong san Sach Demo',
+      actor: 'Đơn vị vận chuyển demo',
+      'Đơn vị vận chuyển': 'Logistics Nông sản Việt',
+      'Biển số xe': `51D-${String(100 + index).padStart(3, '0')}.26`,
+      'Nhiệt độ vận chuyển trung bình': productName.includes('Cà phê') ? 24 : 8,
+      'Siêu thị/Điểm bán lên kệ': 'Siêu thị Nông sản Sạch Demo',
     },
   ];
 
@@ -72,10 +72,14 @@ function buildBlocks(batchCode: string, productName: string, region: string, see
       index: blockIndex,
       timestamp,
       batchCode,
+      productName,
       stage,
       data: data[blockIndex],
       previousHash,
       nonce: 0,
+      actorId: farmerId,
+      actorUsername: 'farmer',
+      actorRole: 'FARMER',
     });
     previousHash = block.hash;
     return block;
@@ -97,12 +101,13 @@ async function seedDemoData(): Promise<void> {
       for (let variant = 1; variant <= 5; variant += 1) {
         const index = created;
         const batchCode = `DEMO-2026-${group}-${String(created + 1).padStart(2, '0')}`;
-        const blocks = buildBlocks(batchCode, productName, region, seed, index);
+        const fullProductName = `${productName} Lô ${variant}`;
+        const blocks = buildBlocks(batchCode, fullProductName, region, seed, index);
         await Batch.create({
           batchCode,
-          productName: `${productName} Lo ${variant}`,
-          category: group === 'COF' ? 'Ca phe' : 'Hoa qua',
-          owner: `Hop tac xa ${region}`,
+          productName: fullProductName,
+          category: group === 'COF' ? 'Cà phê' : 'Hoa quả',
+          owner: `Hợp tác xã ${region}`,
           standard: 'VietGAP (du lieu demo)',
           farmerId,
           logisticsId,

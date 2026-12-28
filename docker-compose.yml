@@ -3,12 +3,13 @@ services:
     image: mongo:7
     container_name: agri-trace-mongodb
     restart: unless-stopped
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports:
       - "27017:27017"
     volumes:
       - mongodb_data:/data/db
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' localhost:27017/test | grep 1"]
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'try { rs.status().ok } catch (e) { rs.initiate({_id: \"rs0\", members: [{_id: 0, host: \"mongodb:27017\"}]}).ok }' localhost:27017/admin | grep 1"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -21,7 +22,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: 4000
-      MONGO_URI: mongodb://mongodb:27017/agri_trace
+      MONGO_URI: mongodb://mongodb:27017/agri_trace?replicaSet=rs0
       JWT_SECRET: change-this-secret-with-at-least-32-characters
       JWT_EXPIRES_IN: 1d
       JWT_ISSUER: agri-trace-api
@@ -39,7 +40,7 @@ services:
       dockerfile: Dockerfile
     container_name: agri-trace-seed
     environment:
-      MONGO_URI: mongodb://mongodb:27017/agri_trace
+      MONGO_URI: mongodb://mongodb:27017/agri_trace?replicaSet=rs0
       JWT_SECRET: change-this-secret-with-at-least-32-characters
       JWT_EXPIRES_IN: 1d
       JWT_ISSUER: agri-trace-api

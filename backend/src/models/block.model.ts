@@ -2,19 +2,25 @@ import { Document, model, Schema } from 'mongoose';
 import { BlockData, Stage } from '../types';
 
 export interface IBlock extends Document {
-  index: number; timestamp: Date; batchCode: string; stage: Stage;
-  data: BlockData; previousHash: string; nonce: number; hash: string; originalHash?: string; originalData?: BlockData; tamperedAt?: Date;
+  index: number; timestamp: Date; batchCode: string; productName: string; stage: Stage;
+  data: BlockData; previousHash: string; nonce: number; hash: string;
+  actorId: string; actorUsername: string; actorRole: 'ADMIN' | 'FARMER' | 'LOGISTICS';
+  originalHash?: string; originalData?: BlockData; tamperedAt?: Date;
 }
 
 const blockSchema = new Schema<IBlock>({
   index: { type: Number, required: true },
   timestamp: { type: Date, required: true },
   batchCode: { type: String, required: true, index: true },
+  productName: { type: String, required: true },
   stage: { type: String, enum: ['GIEO_TRONG', 'THU_HOACH', 'DONG_GOI', 'PHAN_PHOI'], required: true },
   data: { type: Schema.Types.Mixed, required: true },
   previousHash: { type: String, required: true },
   nonce: { type: Number, required: true },
   hash: { type: String, required: true, unique: true },
+  actorId: { type: String, required: true },
+  actorUsername: { type: String, required: true },
+  actorRole: { type: String, enum: ['ADMIN', 'FARMER', 'LOGISTICS'], required: true },
   originalHash: { type: String },
   originalData: { type: Schema.Types.Mixed },
   tamperedAt: { type: Date },
