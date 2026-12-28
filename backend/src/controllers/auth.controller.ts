@@ -6,7 +6,10 @@ import { env } from '../config/env';
 
 export async function login(req: Request, res: Response): Promise<void> {
   const { username, password } = req.body as { username?: string; password?: string };
-  if (!username || !password) { res.status(400).json({ message: 'Vui lòng nhập username và password.' }); return; }
+  if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
+    res.status(400).json({ message: 'Vui lòng nhập username và password hợp lệ.' });
+    return;
+  }
   const user = await User.findOne({ username: username.toLowerCase() });
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) { res.status(401).json({ message: 'Sai thông tin đăng nhập.' }); return; }
   const token = jwt.sign(

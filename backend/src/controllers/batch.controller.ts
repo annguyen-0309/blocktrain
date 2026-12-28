@@ -75,11 +75,30 @@ export async function addBlock(req: AuthRequest, res: Response): Promise<void> {
 
 export async function traceBatch(req: AuthRequest, res: Response): Promise<void> {
   const code = String(req.params.batchCode).toUpperCase();
-  const batch = await Batch.findOne({ batchCode: code }).lean();
+  const batch = await Batch.findOne({ batchCode: code }, {
+    _id: 0,
+    batchCode: 1,
+    productName: 1,
+    category: 1,
+    owner: 1,
+    standard: 1,
+    createdAt: 1,
+  }).lean();
   if (!batch) { res.status(404).json({ message: 'Không tìm thấy lô hàng.' }); return; }
   const blocks = await Block.find({ batchCode: code }).sort({ index: 1 }).lean();
   const verification = blockchainService.verifyChain(blocks);
-  res.json({ batch, blocks: blocks.map((block) => ({ ...block, recalculatedHash: blockchainService.calculateHash(block) })), verification });
+  res.json({
+    batch,
+    blocks: blocks.map((block) => ({
+      index: block.index,
+      timestamp: block.timestamp,
+      batchCode: block.batchCode,
+      stage: block.stage,
+      data: block.data,
+      recalculatedHash: blockchainService.calculateHash(block),
+    })),
+    verification,
+  });
 }
 
 export async function tamperBlock(req: AuthRequest, res: Response): Promise<void> {
