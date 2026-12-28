@@ -79,9 +79,9 @@ export async function createBatch(req: AuthRequest, res: Response): Promise<void
 export async function addBlock(req: AuthRequest, res: Response): Promise<void> {
   const code = String(req.params.batchCode).toUpperCase();
   const preflightBatch = await Batch.findOne({ batchCode: code });
-  if (!preflightBatch) { res.status(404).json({ message: 'Batch not found.' }); return; }
+  if (!preflightBatch) { res.status(404).json({ message: 'Không tìm thấy lô hàng.' }); return; }
   if (req.user!.role === 'FARMER' && preflightBatch.farmerId !== req.user!.id) {
-    res.status(403).json({ message: 'You do not have access to this batch.' });
+    res.status(403).json({ message: 'Bạn không có quyền thực hiện thao tác với lô hàng này.' });
     return;
   }
   if (req.user!.role === 'LOGISTICS' && preflightBatch.logisticsId !== req.user!.id) {
@@ -98,16 +98,16 @@ export async function addBlock(req: AuthRequest, res: Response): Promise<void> {
     let savedBlock;
     await session.withTransaction(async () => {
       const batchRecord = await Batch.findOne({ batchCode: code }).session(session);
-      if (!batchRecord) throw Object.assign(new Error('Batch not found'), { status: 404 });
-      if (req.user!.role === 'FARMER' && batchRecord.farmerId !== req.user!.id) throw Object.assign(new Error('Forbidden'), { status: 403 });
-      if (req.user!.role === 'LOGISTICS' && batchRecord.logisticsId !== req.user!.id) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      if (!batchRecord) throw Object.assign(new Error('Không tìm thấy lô hàng.'), { status: 404 });
+      if (req.user!.role === 'FARMER' && batchRecord.farmerId !== req.user!.id) throw Object.assign(new Error('Bạn không có quyền thực hiện thao tác với lô hàng này.'), { status: 403 });
+      if (req.user!.role === 'LOGISTICS' && batchRecord.logisticsId !== req.user!.id) throw Object.assign(new Error('Lô hàng chưa được phân công cho tài khoản logistics này.'), { status: 403 });
       const blocks = await Block.find({ batchCode: code }).sort({ index: 1 }).session(session).lean();
       const expectedIndex = blocks.length;
-      if (expectedIndex > 3) throw Object.assign(new Error('Complete'), { status: 409 });
+      if (expectedIndex > 3) throw Object.assign(new Error('Lô hàng đã đủ 4 chặng.'), { status: 409 });
       if (stages[expectedIndex] !== stage) throw Object.assign(new Error('Wrong stage'), { status: 400, message: `Chặng tiếp theo phải là ${stages[expectedIndex]}.` });
       const role = req.user!.role;
       const allowed = role === 'ADMIN' || (role === 'FARMER' && stage === 'THU_HOACH') || (role === 'LOGISTICS' && (stage === 'DONG_GOI' || stage === 'PHAN_PHOI'));
-      if (!allowed) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      if (!allowed) throw Object.assign(new Error('Vai trò hiện tại không được cập nhật chặng này.'), { status: 403 });
       const block = blockchainService.createBlock(expectedIndex, code, batchRecord.productName, stage, data!, actorFromRequest(req), blocks[blocks.length - 1].hash);
       batch = batchRecord;
       [savedBlock] = await Block.create([block], { session });
@@ -119,7 +119,7 @@ export async function addBlock(req: AuthRequest, res: Response): Promise<void> {
       const status = (error as { status?: number }).status || 500;
       const message = 'message' in error && typeof (error as { message?: unknown }).message === 'string'
         ? (error as { message: string }).message
-        : status === 403 ? 'Bạn không có quyền thực hiện thao tác này.' : status === 404 ? 'Batch not found.' : status === 409 ? 'Lô hàng đã đủ 4 chặng.' : 'Lỗi máy chủ.';
+        : status === 403 ? 'Bạn không có quyền thực hiện thao tác này.' : status === 404 ? 'Không tìm thấy lô hàng.' : status === 409 ? 'Lô hàng đã đủ 4 chặng.' : 'Lỗi máy chủ.';
       res.status(status).json({ message });
       return;
     }

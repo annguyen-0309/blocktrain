@@ -213,7 +213,21 @@ Endpoint mô phỏng sửa dữ liệu chỉ dành cho `ADMIN`.
 
 ### Backend
 
-Đảm bảo MongoDB đang chạy, sau đó mở terminal:
+MongoDB phải chạy dưới dạng replica set để backend sử dụng transaction. Mở một terminal và chạy:
+
+```powershell
+mongod --replSet rs0 --bind_ip_all
+```
+
+Mở terminal thứ hai để khởi tạo replica set một lần:
+
+```powershell
+mongosh
+rs.initiate()
+exit
+```
+
+Sau đó mở terminal chạy backend:
 
 ```powershell
 cd D:\blocktrain\backend
@@ -223,7 +237,14 @@ npm run seed
 npm run dev
 ```
 
-`npm run seed` tạo tài khoản mẫu và gán tài khoản `logistics` cho các lô cũ chưa có `logisticsId`. Nếu dữ liệu cũ không hiển thị ở tài khoản logistics, chạy lại lệnh seed một lần.
+`npm run seed` tạo tài khoản mẫu và gán tài khoản `logistics` cho các lô cũ chưa có `logisticsId`. Nếu dữ liệu demo được tạo theo công thức hash cũ, hãy xóa database demo và seed lại:
+
+```powershell
+docker compose down -v
+docker compose up --build
+```
+
+`docker compose down -v` sẽ xóa toàn bộ volume MongoDB, chỉ dùng cho dữ liệu demo hoặc khi bạn chắc chắn không cần giữ dữ liệu.
 
 Backend chạy tại `http://localhost:4000`.
 
@@ -268,7 +289,7 @@ Các biến môi trường chính nằm trong `backend/.env`:
 
 ```env
 PORT=4000
-MONGO_URI=mongodb://localhost:27017/agri_trace
+MONGO_URI=mongodb://localhost:27017/agri_trace?replicaSet=rs0
 JWT_SECRET=change-this-secret-with-at-least-32-characters
 JWT_EXPIRES_IN=1d
 JWT_ISSUER=agri-trace-api
