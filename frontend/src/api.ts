@@ -1,4 +1,4 @@
-import { Batch, DataMap, PublicBatch, Stage, TraceResponse, User } from './types';
+import { AuditLogsResponse, Batch, DataMap, PublicBatch, Stage, TraceResponse, User } from './types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -17,4 +17,5 @@ export const api = {
   addBlock: (batchCode: string, stage: Stage, data: DataMap) => request<{ block: unknown }>(`/batches/${encodeURIComponent(batchCode)}/blocks`, { method: 'POST', body: JSON.stringify({ stage, data }) }),
   tamper: (id: string, data: DataMap) => request<{ block: unknown }>(`/demo/tamper/${id}`, { method: 'PATCH', body: JSON.stringify({ data }) }),
   restore: (id: string) => request<{ block: unknown }>(`/demo/restore/${id}`, { method: 'PATCH' }),
+  auditLogs: () => request<AuditLogsResponse>('/audit-logs'),
 };

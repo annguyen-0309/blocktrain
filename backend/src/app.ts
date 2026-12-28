@@ -5,6 +5,7 @@ import authRoutes from './routes/auth.routes';
 import { batchRouter } from './routes/batch.routes';
 import publicRoutes from './routes/public.routes';
 import demoRoutes from './routes/demo.routes';
+import auditLogRoutes from './routes/audit-log.routes';
 
 export const app = express();
 app.use(cors());
@@ -15,6 +16,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/batches', batchRouter);
 app.use('/api/public', publicRoutes);
 app.use('/api/demo', demoRoutes);
+app.use('/api/audit-logs', auditLogRoutes);
 app.use((_req, res) => res.status(404).json({ message: 'Endpoint không tồn tại.' }));
 app.use((error: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(error);

@@ -6,6 +6,7 @@ import { Block } from '../models/block.model';
 import { User } from '../models/user.model';
 import { blockchainService } from '../services/blockchain.service';
 import { validateBatchInput, validateStageData, validateTamperData } from '../utils/validation';
+import { recordAudit } from '../services/audit-log.service';
 
 const stages: Stage[] = ['GIEO_TRONG', 'THU_HOACH', 'DONG_GOI', 'PHAN_PHOI'];
 
@@ -62,6 +63,7 @@ export async function createBatch(req: AuthRequest, res: Response): Promise<void
       batch = new Batch({ batchCode: code, productName: name, farmerId: req.user!.id, logisticsId });
       await batch.save({ session });
       [savedBlock] = await Block.create([block], { session });
+      await recordAudit({ action: 'CREATE_BATCH', actor, batchCode: code, blockId: savedBlock._id.toString(), details: { productName: name, stage: block.stage } }, session);
     });
     res.status(201).json({ batch, block: savedBlock });
   } catch (error) {
@@ -111,6 +113,7 @@ export async function addBlock(req: AuthRequest, res: Response): Promise<void> {
       const block = blockchainService.createBlock(expectedIndex, code, batchRecord.productName, stage, data!, actorFromRequest(req), blocks[blocks.length - 1].hash);
       batch = batchRecord;
       [savedBlock] = await Block.create([block], { session });
+      await recordAudit({ action: 'ADD_BLOCK', actor: actorFromRequest(req), batchCode: code, blockId: savedBlock._id.toString(), details: { stage: block.stage, index: block.index } }, session);
     });
     res.status(201).json({ batch, block: savedBlock });
   } catch (error) {
@@ -171,6 +174,7 @@ export async function tamperBlock(req: AuthRequest, res: Response): Promise<void
   if (!existing) { res.status(404).json({ message: 'Không tìm thấy block.' }); return; }
   const block = await Block.findByIdAndUpdate(req.params.blockId, { data, originalHash: existing.originalHash || existing.hash, originalData: existing.originalData || existing.data, tamperedAt: new Date() }, { new: true }).lean();
   if (!block) { res.status(404).json({ message: 'Không tìm thấy block.' }); return; }
+  await recordAudit({ action: 'TAMPER_BLOCK', actor: actorFromRequest(req), batchCode: block.batchCode, blockId: block._id.toString(), details: { originalHash: existing.originalHash || existing.hash } });
   res.json({ message: 'Đã sửa dữ liệu mà không tính lại hash.', block });
 }
 
@@ -178,5 +182,6 @@ export async function restoreBlock(req: AuthRequest, res: Response): Promise<voi
   const block = await Block.findById(req.params.blockId).lean();
   if (!block?.originalData) { res.status(400).json({ message: 'Block này chưa có dữ liệu gốc để khôi phục.' }); return; }
   const restored = await Block.findByIdAndUpdate(req.params.blockId, { data: block.originalData, $unset: { originalHash: 1, originalData: 1, tamperedAt: 1 } }, { new: true }).lean();
+  if (restored) await recordAudit({ action: 'RESTORE_BLOCK', actor: actorFromRequest(req), batchCode: restored.batchCode, blockId: restored._id.toString(), details: { restored: true } });
   res.json({ message: 'Đã khôi phục dữ liệu gốc.', block: restored });
 }
