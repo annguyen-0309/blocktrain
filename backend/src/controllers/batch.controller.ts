@@ -25,7 +25,7 @@ export async function listBatches(req: AuthRequest, res: Response): Promise<void
       ? { logisticsId: req.user.id }
       : {};
   const batches = await Batch.find(filter).sort({ createdAt: -1 }).lean();
-  const result = await Promise.all(batches.map(async (batch) => { const blocks = await Block.find({ batchCode: batch.batchCode }).sort({ index: 1 }).lean(); return { ...batch, blocks: blocks.map((block) => ({ ...block, recalculatedHash: blockchainService.calculateHash(block) })) }; }));
+  const result = await Promise.all(batches.map(async (batch) => { const blocks = await Block.find({ batchCode: batch.batchCode }).sort({ index: 1 }).lean(); return { ...batch, blocks: blocks.map((block) => ({ ...block, recalculatedHash: blockchainService.calculateHash(block), signatureValid: blockchainService.verifyBlockSignature(block) })) }; }));
   res.json(result);
 }
 
@@ -158,12 +158,28 @@ export async function traceBatch(req: AuthRequest, res: Response): Promise<void>
       previousHash: block.previousHash,
       nonce: block.nonce,
       hash: block.hash,
+      merkleRoot: block.merkleRoot || blockchainService.getMerkleProof(block.data).root,
+      signature: block.signature,
+      signerPublicKey: block.signerPublicKey,
+      signatureValid: blockchainService.verifyBlockSignature(block),
+      merkleProof: blockchainService.getMerkleProof(block.data).proof,
       actorUsername: block.actorUsername,
       actorRole: block.actorRole,
       recalculatedHash: blockchainService.calculateHash(block),
     })),
     verification,
   });
+}
+
+export async function getMerkleProof(req: AuthRequest, res: Response): Promise<void> {
+  const code = String(req.params.batchCode).toUpperCase();
+  const index = Number(req.params.index);
+  if (!Number.isInteger(index)) { res.status(400).json({ message: 'Block index không hợp lệ.' }); return; }
+  const block = await Block.findOne({ batchCode: code, index }).lean();
+  if (!block) { res.status(404).json({ message: 'Không tìm thấy block.' }); return; }
+  const proof = blockchainService.getMerkleProof(block.data);
+  const root = block.merkleRoot || proof.root;
+  res.json({ batchCode: code, blockIndex: index, transaction: block.data, merkleRoot: root, proof: proof.proof, verified: proof.verified && root === proof.root });
 }
 
 export async function tamperBlock(req: AuthRequest, res: Response): Promise<void> {

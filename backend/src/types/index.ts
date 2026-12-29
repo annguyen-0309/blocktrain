@@ -11,4 +11,6 @@ export interface BlockLike {
   index: number; timestamp: string | Date; batchCode: string; stage: Stage;
   productName: string; data: BlockData; previousHash: string; nonce: number; hash: string;
   actorId: string; actorUsername: string; actorRole: Role;
+  merkleRoot?: string; signature?: string; signerPublicKey?: string;
+  miningDurationMs?: number; nonceAttempts?: number; powDifficulty?: number;
 }

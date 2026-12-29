@@ -1,4 +1,4 @@
-import { AuditLogsResponse, Batch, DataMap, PublicBatch, Stage, TraceResponse, User } from './types';
+import { AuditLogsResponse, Batch, BlockchainHealthResponse, DataMap, MiningAnalyticsResponse, PublicBatch, Stage, TraceResponse, User, VerificationResponse } from './types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -18,4 +18,8 @@ export const api = {
   tamper: (id: string, data: DataMap) => request<{ block: unknown }>(`/demo/tamper/${id}`, { method: 'PATCH', body: JSON.stringify({ data }) }),
   restore: (id: string) => request<{ block: unknown }>(`/demo/restore/${id}`, { method: 'PATCH' }),
   auditLogs: () => request<AuditLogsResponse>('/audit-logs'),
+  merkleProof: (batchCode: string, index: number) => request<{ merkleRoot: string; proof: { hash: string; position: 'left' | 'right' }[]; verified: boolean }>(`/public/trace/${encodeURIComponent(batchCode)}/blocks/${index}/merkle-proof`),
+  miningAnalytics: () => request<MiningAnalyticsResponse>('/blockchain/mining-analytics'),
+  blockchainHealth: () => request<BlockchainHealthResponse>('/blockchain/health'),
+  verifyTransaction: (params: { batchCode?: string; blockIndex?: string; hash?: string }) => request<VerificationResponse>(`/public/verify-transaction?${new URLSearchParams(Object.entries(params).filter(([, value]) => value))}`),
 };

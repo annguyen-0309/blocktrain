@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { test } from 'node:test';
 import { BlockchainService } from './blockchain.service';
+import { merkleProof, merkleRoot, verifyMerkleProof } from './merkle.service';
 
 const service = new BlockchainService(3);
 const actor = { id: 'farmer-1', username: 'farmer', role: 'FARMER' as const };
@@ -12,10 +14,43 @@ test('canonical JSON produces the same hash regardless of object key order', () 
   assert.equal(first, second);
 });
 
+test('calculateHash keeps legacy blocks compatible with the original hash formula', () => {
+  const block = {
+    index: 0,
+    previousHash: '0',
+    timestamp: '2026-01-01T00:00:00.000Z',
+    batchCode: 'LEGACY-001',
+    stage: 'GIEO_TRONG' as const,
+    data: { b: 2, a: 1 },
+    nonce: 17,
+  };
+  const payload = `${block.index}${block.previousHash}${block.timestamp}${block.batchCode}${block.stage}${service.canonicalJson(block.data)}${block.nonce}`;
+  const expected = crypto.createHash('sha256').update(payload).digest('hex');
+  assert.equal(service.calculateHash(block), expected);
+});
+
 test('mineBlock finds a SHA-256 hash with three leading zeroes', () => {
   const block = service.createBlock(0, 'LOT-001', 'Cà chua', 'GIEO_TRONG', { product: 'Cà chua' }, actor);
   assert.match(block.hash, /^000/);
   assert.equal(block.hash, service.calculateHash(block));
+  assert.ok(block.merkleRoot);
+  assert.ok(block.signature);
+  assert.ok(block.signerPublicKey);
+});
+
+test('Merkle proof verifies a transaction in a multi-transaction tree', () => {
+  const transactions = [{ id: 1, amount: 10 }, { id: 2, amount: 20 }, { id: 3, amount: 30 }];
+  const proof = merkleProof(transactions, 1);
+  assert.equal(verifyMerkleProof(transactions[1], proof, merkleRoot(transactions)), true);
+  assert.equal(verifyMerkleProof({ id: 2, amount: 999 }, proof, merkleRoot(transactions)), false);
+});
+
+test('Digital signature verifies the block hash and rejects a changed signature', () => {
+  const block = service.createBlock(0, 'LOT-SIGN', 'Cà chua', 'GIEO_TRONG', { product: 'Cà chua' }, actor);
+  assert.equal(service.verifyChain([block]).isValid, true);
+  const signature = block.signature!;
+  const changed = { ...block, signature: `${signature.slice(0, 10)}${signature[10] === 'A' ? 'B' : 'A'}${signature.slice(11)}` };
+  assert.equal(service.verifyChain([changed]).isValid, false);
 });
 
 test('hash commits to the product and actor metadata', () => {

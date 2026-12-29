@@ -17,4 +17,6 @@ export const env = {
   jwtIssuer: process.env.JWT_ISSUER ?? 'agri-trace-api',
   jwtAudience: process.env.JWT_AUDIENCE ?? 'agri-trace-client',
   powDifficulty: Number(process.env.POW_DIFFICULTY ?? 3),
+  signaturePrivateKey: process.env.SIGNATURE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+  signaturePublicKey: process.env.SIGNATURE_PUBLIC_KEY?.replace(/\\n/g, '\n'),
 };

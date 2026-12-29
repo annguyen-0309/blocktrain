@@ -1,7 +1,12 @@
 import crypto from 'crypto';
 import { BlockData, BlockLike, Role, Stage } from '../types';
+import { signHash, verifySignature } from './crypto.service';
+import { merkleProof, merkleRoot, MerkleProofItem, verifyMerkleProof } from './merkle.service';
 
 export interface VerificationResult { isValid: boolean; invalidBlockIndex?: number; reason?: string; }
+
+type HashInput = Pick<BlockLike, 'index' | 'previousHash' | 'timestamp' | 'batchCode' | 'stage' | 'data' | 'nonce'>
+  & Partial<Pick<BlockLike, 'productName' | 'actorId' | 'actorUsername' | 'actorRole' | 'merkleRoot' | 'powDifficulty'>>;
 
 export class BlockchainService {
   constructor(private readonly difficulty = 3) {}
@@ -17,13 +22,26 @@ export class BlockchainService {
     return value;
   }
 
-  canonicalJson(data: BlockData): string { return JSON.stringify(this.canonicalize(data)); }
+  canonicalJson(data: unknown): string { return JSON.stringify(this.canonicalize(data)); }
 
-  calculateHash(block: Pick<BlockLike, 'index' | 'previousHash' | 'timestamp' | 'batchCode' | 'productName' | 'stage' | 'data' | 'nonce' | 'actorId' | 'actorUsername' | 'actorRole'>): string {
+  calculateHash(block: HashInput): string {
+    // Keep blocks created before the metadata upgrade verifiable.
+    const isLegacyBlock = block.productName === undefined
+      && block.actorId === undefined
+      && block.actorUsername === undefined
+      && block.actorRole === undefined
+      && block.merkleRoot === undefined
+      && block.powDifficulty === undefined;
+    const timestamp = new Date(block.timestamp).toISOString();
+    if (isLegacyBlock) {
+      const payload = `${block.index}${block.previousHash}${timestamp}${block.batchCode}${block.stage}${this.canonicalJson(block.data)}${block.nonce}`;
+      return crypto.createHash('sha256').update(payload).digest('hex');
+    }
+
     const payload = this.canonicalJson({
       index: block.index,
       previousHash: block.previousHash,
-      timestamp: new Date(block.timestamp).toISOString(),
+      timestamp,
       batchCode: block.batchCode,
       productName: block.productName,
       stage: block.stage,
@@ -32,16 +50,21 @@ export class BlockchainService {
       actorId: block.actorId,
       actorUsername: block.actorUsername,
       actorRole: block.actorRole,
+      merkleRoot: block.merkleRoot,
+      powDifficulty: block.powDifficulty,
     });
     return crypto.createHash('sha256').update(payload).digest('hex');
   }
 
   mineBlock(block: Omit<BlockLike, 'hash'>): BlockLike {
+    const startedAt = Date.now();
+    const prepared = { ...block, merkleRoot: block.merkleRoot || merkleRoot([block.data]), powDifficulty: block.powDifficulty ?? this.difficulty };
     let nonce = 0;
-    let hash = this.calculateHash({ ...block, nonce });
+    let hash = this.calculateHash({ ...prepared, nonce });
     const prefix = '0'.repeat(this.difficulty);
-    while (!hash.startsWith(prefix)) { nonce += 1; hash = this.calculateHash({ ...block, nonce }); }
-    return { ...block, nonce, hash };
+    while (!hash.startsWith(prefix)) { nonce += 1; hash = this.calculateHash({ ...prepared, nonce }); }
+    const signed = signHash(hash);
+    return { ...prepared, nonce, hash, signature: signed.signature, signerPublicKey: signed.publicKey, miningDurationMs: Date.now() - startedAt, nonceAttempts: nonce + 1 };
   }
 
   createBlock(index: number, batchCode: string, productName: string, stage: Stage, data: BlockData, actor: { id: string; username: string; role: Role }, previousHash = '0'): BlockLike {
@@ -66,6 +89,9 @@ export class BlockchainService {
       const block = ordered[i];
       const recalculated = this.calculateHash(block);
       if (recalculated !== block.hash) return { isValid: false, invalidBlockIndex: block.index, reason: 'Hash của block không khớp dữ liệu.' };
+      if (this.verifyBlockSignature(block) === false) {
+        return { isValid: false, invalidBlockIndex: block.index, reason: 'Chữ ký số của block không hợp lệ.' };
+      }
       if (i === 0) {
         if (block.index !== 0 || block.previousHash !== '0') return { isValid: false, invalidBlockIndex: block.index, reason: 'Block khởi tạo không hợp lệ.' };
       } else {
@@ -74,6 +100,18 @@ export class BlockchainService {
       }
     }
     return { isValid: true };
+  }
+
+  verifyBlockSignature(block: Pick<BlockLike, 'hash' | 'signature' | 'signerPublicKey'>): boolean | undefined {
+    if (!block.signature && !block.signerPublicKey) return undefined;
+    return !!block.signature && !!block.signerPublicKey && verifySignature(block.hash, block.signature, block.signerPublicKey);
+  }
+
+  getMerkleProof(data: BlockData): { root: string; proof: MerkleProofItem[]; verified: boolean } {
+    const transactions = [data];
+    const root = merkleRoot(transactions);
+    const proof = merkleProof(transactions, 0);
+    return { root, proof, verified: verifyMerkleProof(data, proof, root) };
   }
 }
 

@@ -4,6 +4,8 @@ import { BlockData, Stage } from '../types';
 export interface IBlock extends Document {
   index: number; timestamp: Date; batchCode: string; productName: string; stage: Stage;
   data: BlockData; previousHash: string; nonce: number; hash: string;
+  merkleRoot?: string; signature?: string; signerPublicKey?: string;
+  miningDurationMs?: number; nonceAttempts?: number; powDifficulty?: number;
   actorId: string; actorUsername: string; actorRole: 'ADMIN' | 'FARMER' | 'LOGISTICS';
   originalHash?: string; originalData?: BlockData; tamperedAt?: Date;
 }
@@ -18,6 +20,12 @@ const blockSchema = new Schema<IBlock>({
   previousHash: { type: String, required: true },
   nonce: { type: Number, required: true },
   hash: { type: String, required: true, unique: true },
+  merkleRoot: { type: String },
+  signature: { type: String },
+  signerPublicKey: { type: String },
+  miningDurationMs: { type: Number },
+  nonceAttempts: { type: Number },
+  powDifficulty: { type: Number },
   actorId: { type: String, required: true },
   actorUsername: { type: String, required: true },
   actorRole: { type: String, enum: ['ADMIN', 'FARMER', 'LOGISTICS'], required: true },
