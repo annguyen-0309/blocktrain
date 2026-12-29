@@ -15,7 +15,7 @@ const blockSchema = new Schema<IBlock>({
   timestamp: { type: Date, required: true },
   batchCode: { type: String, required: true, index: true },
   productName: { type: String, required: true },
-  stage: { type: String, enum: ['GIEO_TRONG', 'THU_HOACH', 'DONG_GOI', 'PHAN_PHOI'], required: true },
+  stage: { type: String, required: true },
   data: { type: Schema.Types.Mixed, required: true },
   previousHash: { type: String, required: true },
   nonce: { type: Number, required: true },

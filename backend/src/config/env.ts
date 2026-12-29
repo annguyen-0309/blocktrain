@@ -19,4 +19,9 @@ export const env = {
   powDifficulty: Number(process.env.POW_DIFFICULTY ?? 3),
   signaturePrivateKey: process.env.SIGNATURE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
   signaturePublicKey: process.env.SIGNATURE_PUBLIC_KEY?.replace(/\\n/g, '\n'),
+  blocktrainRpcUrl: process.env.BLOCKTRAIN_RPC_URL,
+  blocktrainContractAddress: process.env.BLOCKTRAIN_CONTRACT_ADDRESS,
+  blocktrainPrivateKey: process.env.BLOCKTRAIN_PRIVATE_KEY,
+  blocktrainFarmerAddress: process.env.BLOCKTRAIN_FARMER_ADDRESS,
+  blocktrainLogisticsAddress: process.env.BLOCKTRAIN_LOGISTICS_ADDRESS,
 };

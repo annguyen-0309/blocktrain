@@ -34,14 +34,28 @@ function hasValue(data: BlockData, key: string): boolean {
   return value !== undefined && value !== null && String(value).trim().length > 0;
 }
 
-export function validateBatchInput(batchCode: unknown, productName: unknown, data: unknown): ValidationResult {
+export const defaultWorkflow = ['GIEO_TRONG', 'THU_HOACH', 'DONG_GOI', 'PHAN_PHOI'];
+
+export function validateWorkflow(value: unknown): ValidationResult {
+  if (value === undefined) return { valid: true };
+  if (!Array.isArray(value) || value.length < 1 || value.length > 20) return { valid: false, message: 'workflow phải có từ 1 đến 20 chặng.' };
+  const normalized = value.map((item) => typeof item === 'string' ? item.trim() : '');
+  if (normalized.some((item) => !item || item.length > 80)) return { valid: false, message: 'Tên chặng phải là chuỗi 1-80 ký tự.' };
+  if (new Set(normalized.map((item) => item.toUpperCase())).size !== normalized.length) return { valid: false, message: 'workflow không được có chặng trùng nhau.' };
+  return { valid: true };
+}
+
+export function validateBatchInput(batchCode: unknown, productName: unknown, data: unknown, workflow?: unknown): ValidationResult {
   if (typeof batchCode !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{2,30}$/.test(batchCode.trim())) {
     return { valid: false, message: 'batchCode phải dài 3-31 ký tự, chỉ gồm chữ, số, dấu gạch ngang hoặc gạch dưới.' };
   }
   if (typeof productName !== 'string' || productName.trim().length < 2 || productName.trim().length > 120) {
     return { valid: false, message: 'productName phải dài từ 2 đến 120 ký tự.' };
   }
-  return validateStageData('GIEO_TRONG', data);
+  const workflowValidation = validateWorkflow(workflow);
+  if (!workflowValidation.valid) return workflowValidation;
+  const firstStage = Array.isArray(workflow) && typeof workflow[0] === 'string' ? workflow[0] : 'GIEO_TRONG';
+  return validateStageData(firstStage, data);
 }
 
 export function validateStageData(stage: Stage, value: unknown): ValidationResult {
@@ -50,13 +64,13 @@ export function validateStageData(stage: Stage, value: unknown): ValidationResul
   if (!isObject(value) || Object.keys(value).length === 0 || Object.keys(value).length > 30) {
     return { valid: false, message: 'data phải là object có từ 1 đến 30 trường.' };
   }
-  const required: Record<Stage, string[]> = {
+  const required: Record<string, string[]> = {
     GIEO_TRONG: ['Giống cây', 'Mã vùng trồng', 'Tên trang trại', 'Ngày xuống giống', 'Chứng nhận VietGAP'],
     THU_HOACH: ['Ngày thu hoạch', 'Sản lượng (kg)', 'Kết quả kiểm nghiệm dư lượng thuốc BVTV', 'Tên đơn vị thu hoạch'],
     DONG_GOI: ['Cơ sở đóng gói', 'Quy cách đóng gói', 'Ngày đóng gói', 'Hạn sử dụng', 'Nhiệt độ kho lạnh'],
     PHAN_PHOI: ['Đơn vị vận chuyển', 'Biển số xe', 'Nhiệt độ vận chuyển trung bình', 'Siêu thị/Điểm bán lên kệ'],
   };
-  const missing = required[stage].filter((key) => !hasValue(value, key));
+  const missing = (required[stage] || []).filter((key) => !hasValue(value, key));
   if (missing.length) return { valid: false, message: `Thiếu trường bắt buộc: ${missing.join(', ')}.` };
   for (const key of Object.keys(value)) {
     const item = value[key];

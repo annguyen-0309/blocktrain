@@ -1,10 +1,10 @@
 export type Role = 'ADMIN' | 'FARMER' | 'LOGISTICS';
-export type Stage = 'GIEO_TRONG' | 'THU_HOACH' | 'DONG_GOI' | 'PHAN_PHOI';
+export type Stage = string;
 export type DataMap = Record<string, unknown>;
 export interface User { id: string; username: string; role: Role; }
 export interface MerkleProofItem { hash: string; position: 'left' | 'right'; }
 export interface Block { _id: string; index: number; timestamp: string; batchCode: string; stage: Stage; data: DataMap; previousHash: string; nonce: number; hash: string; merkleRoot?: string; merkleProof?: MerkleProofItem[]; signature?: string; signerPublicKey?: string; signatureValid?: boolean; originalHash?: string; originalData?: DataMap; recalculatedHash?: string; tamperedAt?: string; }
-export interface Batch { _id: string; batchCode: string; productName: string; farmerId: string; logisticsId?: string; category?: string; owner?: string; standard?: string; blocks?: Block[]; }
+export interface Batch { _id: string; batchCode: string; productName: string; farmerId: string; logisticsId?: string; workflow?: string[]; category?: string; owner?: string; standard?: string; blocks?: Block[]; onChain?: { status: 'PENDING' | 'ANCHORED' | 'FAILED'; contractAddress?: string; chainId?: number; batchId?: string; transactionHash?: string; blockNumber?: number; dataHash?: string; error?: string; anchoredAt?: string; }; }
 export interface PublicBatch { _id: string; batchCode: string; productName: string; createdAt?: string; }
 export interface AuditLog { _id: string; action: string; actorUsername: string; actorRole: string; batchCode?: string; blockId?: string; details: Record<string, unknown>; timestamp: string; previousHash: string; hash: string; recalculatedHash: string; }
 export interface AuditLogsResponse { logs: AuditLog[]; verification: { isValid: boolean; invalidIndex?: number; reason?: string }; }

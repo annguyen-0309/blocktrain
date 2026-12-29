@@ -1,7 +1,7 @@
 import { Request } from 'express';
 
 export type Role = 'ADMIN' | 'FARMER' | 'LOGISTICS';
-export type Stage = 'GIEO_TRONG' | 'THU_HOACH' | 'DONG_GOI' | 'PHAN_PHOI';
+export type Stage = string;
 
 export interface AuthUser { id: string; username: string; role: Role; }
 export interface AuthRequest extends Request { user?: AuthUser; }
